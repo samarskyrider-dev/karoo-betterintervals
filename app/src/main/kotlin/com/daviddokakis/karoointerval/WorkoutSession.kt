@@ -73,8 +73,7 @@ class WorkoutSession(
     private var workoutCadSum = 0L
     private var workoutCadSamples = 0
     private var workoutMaxPower = 0
-    /** The ride's calories when the workout started (its own calories are what's added since). */
-    private var caloriesAtStart: Int? = null
+    private val workoutKcal = WorkoutCalories()
     /** Each interval as ridden, for the plan sheet's summary of the intervals done. */
     val stepAverages = StepAverages()
 
@@ -91,7 +90,7 @@ class WorkoutSession(
         workoutCadSum = 0
         workoutCadSamples = 0
         workoutMaxPower = 0
-        caloriesAtStart = _state.value.calories
+        workoutKcal.reset()
         stepAverages.reset()
         _state.update { it.copy(summary = null, live = null) }
     }
@@ -103,7 +102,7 @@ class WorkoutSession(
         avgHr = if (workoutHrSamples > 0) (workoutHrSum / workoutHrSamples).toInt() else null,
         avgCadence = if (workoutCadSamples > 0) (workoutCadSum / workoutCadSamples).toInt() else null,
         maxPower = workoutMaxPower.takeIf { it > 0 },
-        calories = _state.value.calories?.let { now -> (now - (caloriesAtStart ?: now)).coerceAtLeast(0) },
+        calories = workoutKcal.value,
     )
     private var countdownJob: Job? = null
     /** The ending countdown's last number shown (or beeped), so each second beeps once. */
@@ -288,7 +287,10 @@ class WorkoutSession(
         collectInt(DataType.Type.AVERAGE_POWER) { v -> _state.update { it.copy(rideAvgPower = v) } }
         collectInt(DataType.Type.AVERAGE_HR) { v -> _state.update { it.copy(rideAvgHr = v) } }
         // The right tile's other metrics (Settings › Right tile)
-        collectInt(DataType.Type.CALORIES) { v -> _state.update { it.copy(calories = v) } }
+        collectInt(DataType.Type.CALORIES) { v ->
+            workoutKcal.add(v, workoutRunning())
+            _state.update { it.copy(calories = v) }
+        }
         scope.launch {
             karoo.streamDataFlow(DataType.Type.SPEED).collect { s -> _state.update { it.copy(speedMs = s.single()) } }
         }
