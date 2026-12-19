@@ -37,16 +37,21 @@ import java.math.BigDecimal
  * In the quiet seconds before a step ([quietUntilMs]) only a step's own change goes out: 10 W or
  * 10 %, as the controller counts a step change. A Match PM correction of 3 W used to slip through
  * there and hold the plugin while the step's target waited: a 15 s recovery ridden at 340 W for
- * 12 s, an ON half-way up 7 s late (8 Dec). Otherwise the same target or a watt or two waits for
- * the next repeat ([ANT_RESEND_MS] after the last), in case the trainer missed it.
+ * 12 s, an ON half-way up 7 s late (8 Dec). Otherwise a watt or two waits [ANT_RESEND_MS].
+ *
+ * The target the trainer confirmed ([sent], set only when the plugin reports the acknowledged
+ * message delivered) is never sent again: a Tacx NEO restarts its ERG control on each target page,
+ * and on 19 Dec 4 of 11 repeats of an unchanged 195 W (one every ~35 s) gave a 1–2 s surge of
+ * 50–70 W at the pedals. A failed send or a new connection clears [sent], so the target goes out again.
  */
 internal fun holdBack(w: Int, sent: Int?, now: Long, quietUntilMs: Long, sentAtMs: Long): Boolean {
     val diff = sent?.let { abs(w - it) } ?: return false // nothing confirmed yet: send
+    if (diff == 0) return true // confirmed: the trainer holds it until told otherwise
     if (now < quietUntilMs && diff < maxOf(STEP_CHANGE_W, sent / 10)) return true
     return diff < ANT_SMALL_W && now - sentAtMs < ANT_RESEND_MS
 }
 
-/** The same target again (or a small correction) only after this long, in case the trainer missed it. */
+/** A small correction (under [ANT_SMALL_W]) goes out only this long after the last target. */
 internal const val ANT_RESEND_MS = 30_000L
 /** Changes smaller than this wait for the next repeat. */
 internal const val ANT_SMALL_W = 3
@@ -281,8 +286,9 @@ class AntFecTrainer(context: Context) : TrainerLink {
         val w = (pending ?: return).coerceIn(0, ErgPlanner.MAX_WATTS)
         val now = System.currentTimeMillis()
         if (busySinceMs != 0L && now - busySinceMs < BUSY_MS) return // its answer sends the newest
-        // FE-C targets stay until changed and nobody else drives the trainer: no keep-alive needed.
-        // A watt or two (Match PM's corrections, a slow ramp) waits for the next repeat, and nothing
+        // FE-C targets stay until changed and nobody else drives the trainer: no keep-alive needed,
+        // and a repeat of the same target can kick (see holdBack). A watt or two (Match PM's
+        // corrections, a slow ramp) waits a while, and nothing
         // but a step's own change goes out in the quiet seconds before a step: the plugin takes 3–8 s
         // to confirm each request and can hold only one, so a step change must find it free.
         if (holdBack(w, sent, now, quietUntilMs, sentAtMs)) return

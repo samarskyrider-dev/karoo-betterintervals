@@ -5,9 +5,6 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
-import com.dsi.ant.plugins.antplus.pcc.AntPlusFitnessEquipmentPcc
-import com.dsi.ant.plugins.antplus.pcc.defines.RequestAccessResult
-import com.dsi.ant.plugins.antplus.pccbase.PccReleaseHandle
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.internal.Emitter
 import io.hammerhead.karooext.models.ConnectionStatus
@@ -50,39 +47,26 @@ class TrainerSensor(
     )
 
     /**
-     * Karoo Sensors › Add sensor: the ANT+ trainers the Karoo knows, and the first one heard
-     * nearby (a trainer the Karoo itself is connected to can't be heard, see [AntFecTrainer]).
+     * Karoo Sensors › Add sensor: the ANT+ trainers the Karoo knows (pair the trainer with the Karoo
+     * first; its own pairing is then switched off on the profile, see [AntFecTrainer]).
+     *
+     * No open ANT+ search for trainers nearby: when the Karoo cancels its scan while the plugin is
+     * still searching, the plugin finds the trainer anyway, posts the result to the cancelled
+     * request's dead thread and keeps the trainer's channel open with nobody listening. The app's
+     * own search then fails ("Could not set event buffer", trainer not found) until the plugin
+     * restarts: 19 Dec, after the rider opened Sensors; the same as an HR strap on 10 Dec.
      */
     fun scan(emitter: Emitter<Device>) {
         if (store.ergConnection.value != ErgConnection.ANT) return
-        val offered = java.util.Collections.synchronizedSet(HashSet<Int>())
-        fun offer(n: Int, name: String) {
-            if (!offered.add(n)) return
-            Timber.i("Sensor scan: offering trainer %d (%s)", n, name)
-            emitter.onNext(device(n, name))
-        }
         // Not inside the Karoo's startScan call: it only listens once that returns (its sample waits too).
-        val known = Runnable { knownTrainers().forEach { (n, name) -> offer(n, name) } }
+        val known = Runnable {
+            knownTrainers().distinctBy { it.first }.forEach { (n, name) ->
+                Timber.i("Sensor scan: offering trainer %d (%s)", n, name)
+                emitter.onNext(device(n, name))
+            }
+        }
         main.postDelayed(known, 1_000)
-        var handle: PccReleaseHandle<AntPlusFitnessEquipmentPcc>? = null
-        main.postDelayed({
-            handle = runCatching {
-                AntPlusFitnessEquipmentPcc.requestNewOpenAccess(
-                    context.applicationContext, 0, 0,
-                    { result, code, _ ->
-                        if (code == RequestAccessResult.SUCCESS && result != null) {
-                            val n = result.antDeviceNumber
-                            Timber.i("Sensor scan: heard ANT+ trainer %d", n)
-                            result.releaseAccess()
-                            offer(n, context.getString(R.string.sensor_trainer_number, n))
-                        }
-                    },
-                    { },
-                    { _, _, _, _ -> },
-                )
-            }.onFailure { Timber.w(it, "Sensor scan") }.getOrNull()
-        }, 1_000)
-        emitter.setCancellable { main.removeCallbacks(known); main.post { runCatching { handle?.close() } } }
+        emitter.setCancellable { main.removeCallbacks(known) }
     }
 
     /** The Karoo connects to the sensor (whenever the profile has it on, riding or not). */

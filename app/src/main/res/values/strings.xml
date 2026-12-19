@@ -104,7 +104,6 @@
     <string name="erg_hint_karoo_ant">ERG: Karoo ANT+ is on</string>
     <string name="erg_hint_add_sensor">ERG: add trainer sensor</string>
     <string name="sensor_name">%1$s (BetterIntervals)</string>
-    <string name="sensor_trainer_number">Trainer %1$d</string>
     <string name="erg_no_permission">Allow Nearby devices so the app can reach the trainer.</string>
     <string name="erg_when_paused">When paused</string>
     <string name="erg_pct_ftp">%1$d %% FTP</string>

@@ -37,10 +37,16 @@ class AntHoldBackTest {
         assertFalse(holdBack(339, 342, now, loud, justSent))
     }
 
-    @Test fun `outside them the same target or a watt or two waits for the repeat`() {
-        assertTrue(holdBack(342, 342, now, loud, justSent))
+    @Test fun `outside them a watt or two waits a while`() {
         assertTrue(holdBack(344, 342, now, loud, justSent))
-        assertFalse(holdBack(342, 342, now, loud, longAgo))
         assertFalse(holdBack(344, 342, now, loud, longAgo))
+    }
+
+    @Test fun `a confirmed target is never sent again, however long ago`() {
+        // 19 Dec: each repeat of an unchanged 195 W could kick the NEO by 50–70 W for 1–2 s
+        assertTrue(holdBack(195, 195, now, loud, justSent))
+        assertTrue(holdBack(195, 195, now, loud, longAgo))
+        assertTrue(holdBack(195, 195, now, loud, 0L))
+        assertFalse(holdBack(195, null, now, loud, 0L)) // a failed send or a reconnect clears it
     }
 }
