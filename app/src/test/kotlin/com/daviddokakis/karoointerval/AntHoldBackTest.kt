@@ -10,7 +10,7 @@ class AntHoldBackTest {
     private val quiet = now + 2_000L // the quiet seconds before a step
     private val loud = 0L
     private val justSent = now - 5_000L
-    private val longAgo = now - ANT_RESEND_MS - 1
+    private val longAgo = now - ANT_KEEP_ALIVE_MS - 1
 
     @Test fun `nothing confirmed yet goes out, even in the quiet seconds`() {
         assertFalse(holdBack(342, null, now, quiet, justSent))
@@ -42,11 +42,12 @@ class AntHoldBackTest {
         assertFalse(holdBack(344, 342, now, loud, longAgo))
     }
 
-    @Test fun `a confirmed target is never sent again, however long ago`() {
-        // 19 Dec: each repeat of an unchanged 195 W could kick the NEO by 50–70 W for 1–2 s
-        assertTrue(holdBack(195, 195, now, loud, justSent))
-        assertTrue(holdBack(195, 195, now, loud, longAgo))
-        assertTrue(holdBack(195, 195, now, loud, 0L))
-        assertFalse(holdBack(195, null, now, loud, 0L)) // a failed send or a reconnect clears it
+    @Test fun `the same target goes out again before the NEO's 32 s`() {
+        // 24 Dec: left alone, the NEO grabbed the pedals 32.0–33.2 s after the step's target page
+        assertTrue(holdBack(281, 281, now, loud, justSent))
+        assertFalse(holdBack(281, 281, now, loud, longAgo))
+        assertFalse(holdBack(281, 281, now, loud, 0L))
+        assertFalse(holdBack(281, null, now, loud, 0L)) // a failed send or a reconnect: at once
+        assertTrue(ANT_KEEP_ALIVE_MS + 10_000L + 5_000L < 30_000L) // repeat + quiet seconds + plugin
     }
 }
