@@ -123,8 +123,8 @@ data class ScreenState(
     val targetShowsRange: Boolean = false,
     /** "Move cancelled" is showing (after ✕ on the countdown). */
     val moveCancelled: Boolean = false,
-    /** Chart shows the current interval zoomed in (with the edges of its neighbours) instead of the whole workout. */
-    val chartZoomed: Boolean = false,
+    /** What the chart shows: the whole workout, the current set, or the current interval (a tap goes on). */
+    val chartZoom: ChartZoom = ChartZoom.WORKOUT,
     // Karoo's own lap data, shown when no workout is loaded (free ride).
     val lapNumber: Int? = null,
     val lapTimeSec: Int? = null,
@@ -298,6 +298,22 @@ enum class CadenceColours(val number: Boolean, val tile: Boolean, val label: Int
     NUMBER(true, false, R.string.cadence_colours_number),
     TILE(false, true, R.string.cadence_colours_tile),
     BOTH(true, true, R.string.cadence_colours_both),
+}
+
+/**
+ * The workout chart's zoom, in the order a tap goes through them: the whole workout, the repeat
+ * set the workout is in (skipped outside one), the current interval with a little of its
+ * neighbours.
+ */
+enum class ChartZoom {
+    WORKOUT, SET, INTERVAL;
+
+    /** The zoom a tap goes to, with the workout at plan step [step] of [plan]. */
+    fun next(plan: WorkoutPlan?, step: Int): ChartZoom = when (this) {
+        WORKOUT -> if (plan?.setOf(step) != null) SET else INTERVAL
+        SET -> INTERVAL
+        INTERVAL -> WORKOUT
+    }
 }
 
 /**
