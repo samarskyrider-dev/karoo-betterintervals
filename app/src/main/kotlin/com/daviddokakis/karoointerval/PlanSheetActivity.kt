@@ -207,6 +207,7 @@ class PlanSheetActivity : AppearanceActivity() {
             val za = if (st.hr) null else Zones.zoneOf(st.startWatts, plan.ftp)
             val zb = if (st.hr) null else Zones.zoneOf(st.endWatts, plan.ftp)
             when {
+                st.free -> listOf(getColor(R.color.settings_divider))
                 st.hr -> listOf(getColor(Zones.hrBarColor(st.avgWatts, store.hrZones, plan.lthr)))
                 else -> listOf(za ?: 1, zb ?: za ?: 1).map { ZonePalette.boosted(palette.fill(it, night), night) }
             }
@@ -527,7 +528,7 @@ class PlanSheetActivity : AppearanceActivity() {
     private fun summary(st: PlanStep, a: StepAverages.Avg, name: String? = null): CharSequence {
         val sb = SpannableStringBuilder()
         if (name != null) sb.append(name).append("  ")
-        val target = st.rangeAt(st.durationSec / 2)
+        val target = if (st.free) null else st.rangeAt(st.durationSec / 2) // a free step has nothing to judge by
         fun part(text: String, value: Int?, judged: Boolean) {
             if (sb.isNotEmpty() && !sb.endsWith("  ")) sb.append(" · ")
             val start = sb.length
