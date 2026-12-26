@@ -132,7 +132,7 @@ class IntervalsIcu(private val athleteId: String, private val apiKey: String) {
             // "#ROAD 4#" or "#RES 30#" in the step's words: the trainer rides it that way, not in ERG
             val mode = StepMode.parse(step.optString("text"))
             val (cadLow, cadHigh) = cadenceOf(step)
-            if (step.optBoolean("freeride", false) || TARGET_KEYS.none { step.has(it) }) return PlanStep(duration, 0, 0, free = true, mode = mode, cadLow = cadLow, cadHigh = cadHigh, cues = cuesOf(step))
+            if (step.optBoolean("freeride", false) || TARGET_KEYS.none { step.has(it) }) return PlanStep(duration, 0, 0, free = true, mode = mode, cues = cuesOf(step), cadLow = cadLow, cadHigh = cadHigh)
             val hr = !step.has("power") && (step.has("_hr") || step.has("hr"))
             val written = step.optJSONObject(if (hr) "hr" else "power")
             val resolved = step.optJSONObject(if (hr) "_hr" else "_power")
@@ -156,7 +156,7 @@ class IntervalsIcu(private val athleteId: String, private val apiKey: String) {
             val pctHigh = unit?.let { written?.optDoubleOrNull("end")?.roundToInt() } ?: pctValue
             val cues = cuesOf(step)
             if (ramp && low != null && high != null) {
-                return PlanStep(duration, low, high, ramp = true, hr = hr, pctUnit = unit, pctLow = pctLow, pctHigh = pctHigh, mode = mode, cadLow = cadLow, cadHigh = cadHigh, cues = cues)
+                return PlanStep(duration, low, high, ramp = true, hr = hr, pctUnit = unit, pctLow = pctLow, pctHigh = pctHigh, mode = mode, cues = cues, cadLow = cadLow, cadHigh = cadHigh)
             }
             val target = resolvedOr("value") ?: if (low != null && high != null) (low + high) / 2 else 0
             return PlanStep(
@@ -164,9 +164,6 @@ class IntervalsIcu(private val athleteId: String, private val apiKey: String) {
                 pctUnit = unit, pctLow = pctLow, pctHigh = pctHigh, mode = mode, cadLow = cadLow, cadHigh = cadHigh, cues = cues,
             )
         }
-
-        /** What makes a step hold something: power, heart rate or pace, as written or resolved. */
-        private val TARGET_KEYS = listOf("power", "_power", "hr", "_hr", "pace", "_pace")
 
         /**
          * The step's cadence target in rpm, as intervals.icu writes it ("90rpm": `{"value": 90,
@@ -180,6 +177,9 @@ class IntervalsIcu(private val athleteId: String, private val apiKey: String) {
             val hi = c.optDoubleOrNull("end")?.roundToInt() ?: v
             return if (lo == null || hi == null || lo <= 0 || hi <= 0) null to null else lo to hi
         }
+
+        /** What makes a step hold something: power, heart rate or pace, as written or resolved. */
+        private val TARGET_KEYS = listOf("power", "_power", "hr", "_hr", "pace", "_pace")
 
         internal fun JSONObject.optDoubleOrNull(key: String): Double? =
             if (has(key) && !isNull(key)) optDouble(key).takeIf { !it.isNaN() } else null

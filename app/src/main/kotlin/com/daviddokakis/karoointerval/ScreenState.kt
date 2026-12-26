@@ -207,11 +207,11 @@ data class ScreenState(
 
     /** The current step runs on heart rate: heart rate is the big number, power goes where heart rate was. */
     val hrStep: Boolean get() = currentStep?.hr == true
-    /** A freeride step: no target, the trainer rides a flat road (indoors). */
-    val freeStep: Boolean get() = currentStep?.free == true
 
     /** The current step's cadence target range while the workout runs (not before START, paused or done). */
     val cadenceRange: IntRange? get() = currentStep?.takeIf { cadenceTolerance > 0 && !notStarted && !finished && !workoutPaused && !paused }?.cadenceRange(cadenceTolerance)
+    /** A freeride step: no target, the trainer rides a flat road (indoors). */
+    val freeStep: Boolean get() = currentStep?.free == true
 
     /** A Karoo bar covers the field's top (its PAUSE strip, or "Searching GPS…"), gear included. */
     val karooBarOnTop: Boolean get() = paused || gpsSearching
@@ -293,13 +293,6 @@ data class WorkoutSummary(
  */
 enum class TileItem { LAP_AVG, LAP_NP, RIDE_AVG, TARGET, HEART_RATE, CADENCE, CALORIES, SPEED }
 
-/** Settings › Cadence › Colours: where the cadence tile shows how the cadence sits against its target. */
-enum class CadenceColours(val number: Boolean, val tile: Boolean, val label: Int) {
-    NUMBER(true, false, R.string.cadence_colours_number),
-    TILE(false, true, R.string.cadence_colours_tile),
-    BOTH(true, true, R.string.cadence_colours_both),
-}
-
 /**
  * The workout chart's zoom, in the order a tap goes through them: the whole workout, the repeat
  * set the workout is in (skipped outside one), the current interval with a little of its
@@ -314,6 +307,13 @@ enum class ChartZoom {
         SET -> INTERVAL
         INTERVAL -> WORKOUT
     }
+}
+
+/** Settings › Cadence › Colours: where the cadence tile shows how the cadence sits against its target. */
+enum class CadenceColours(val number: Boolean, val tile: Boolean, val label: Int) {
+    NUMBER(true, false, R.string.cadence_colours_number),
+    TILE(false, true, R.string.cadence_colours_tile),
+    BOTH(true, true, R.string.cadence_colours_both),
 }
 
 /**

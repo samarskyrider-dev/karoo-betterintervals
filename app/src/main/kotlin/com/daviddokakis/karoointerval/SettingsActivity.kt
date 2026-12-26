@@ -368,10 +368,10 @@ class SettingsActivity : AppearanceActivity() {
         internal val RECOVERY_CHOICES = listOf(40, 50, 60)
         /** Next step early, seconds: the original Tacx NEO takes about 6 to reach a step's watts, faster trainers less. */
         internal val LEAD_CHOICES = listOf(0, 2, 3, 4, 5, 6)
-        /** Freeride steps: 0 = a flat road, else Resistance %. */
-        internal val FREE_CHOICES = listOf(0, 10, 20, 30, 40, 50)
         /** Settings › Cadence › On a cadence target: off, or this many rpm either side of the target. */
         internal val CADENCE_TOLERANCES = listOf(0, 3, 4, 5)
+        /** Freeride steps: 0 = a flat road, else Resistance %. */
+        internal val FREE_CHOICES = listOf(0, 10, 20, 30, 40, 50)
     }
 
     private fun topName(t: TopRow) = getString(
