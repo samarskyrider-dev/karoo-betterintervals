@@ -23,8 +23,10 @@ fun Context.stepName(json: JSONObject?, st: PlanStep, ftp: Int?): String {
     val za = if (st.hr) null else Zones.zoneOf(st.startWatts, ftp)
     val zb = if (st.hr) null else Zones.zoneOf(st.endWatts, ftp)
     return when {
-        // A trainer tag ("#RES 30#") isn't a name: a step with only a tag is named like one without words
-        json != null && StepMode.strip(json.optString("text")).isNotBlank() -> StepMode.strip(json.optString("text"))
+        // Timed prompts read as words, without their markers: "Get ready · Surge now!". A trainer tag
+        // ("#RES 30#") isn't a name: a step with only a tag is named like one without words
+        json != null && StepMode.strip(json.optString("text")).isNotBlank() ->
+            IntervalsIcu.cuesOfText(json.optString("text")).joinToString(" · ") { it.text }.ifBlank { StepMode.strip(json.optString("text")) }
         json?.optBoolean("warmup") == true -> getString(R.string.warm_up)
         json?.optBoolean("cooldown") == true -> getString(R.string.cool_down)
         st.free -> getString(R.string.freeride)

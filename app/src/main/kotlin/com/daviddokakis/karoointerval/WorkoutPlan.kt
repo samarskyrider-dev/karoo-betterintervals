@@ -18,6 +18,9 @@ import kotlin.math.roundToInt
  * a flat road for it and the rider sprints on the gears; the "watts" fields are 0.
  * [mode]: the step's own way to ride the trainer instead of ERG, from a tag in its text ("#ROAD 4#",
  * "#RES 30#", see [StepMode]); null: ERG for a power step, Settings › Freeride steps for a free one.
+ * [cues]: the coach's words for the step (intervals.icu step text, "- Hold steady 20m 90%"), each
+ * from its second into the step: the step's own text from 0 s, timed prompts later. A step in a
+ * repeat without its own text gets the block's ("Main set 1/2"). Shown on the workout screen.
  */
 data class PlanStep(
     val durationSec: Int,
@@ -36,7 +39,13 @@ data class PlanStep(
     /** The step's cadence target in rpm (intervals.icu "90rpm" or "85-95rpm"): one number has both ends the same. */
     val cadLow: Int? = null,
     val cadHigh: Int? = null,
+    val cues: List<Cue> = emptyList(),
 ) {
+    /** The coach's words in force [elapsedSec] into the step: the last cue that has started and not ended. */
+    fun cueAt(elapsedSec: Int): String? = cues.lastOrNull { it.atSec <= elapsedSec && (it.endSec == null || elapsedSec < it.endSec) }?.text
+
+    /** The step's first words, for NEXT UP and FIRST UP. */
+    val cue: String? get() = cues.firstOrNull()?.text
     val avgWatts: Int get() = (startWatts + endWatts) / 2
 
     /**
@@ -133,6 +142,9 @@ sealed interface StepMode {
         fun strip(text: String): String = TAG.replace(text, " ").replace(Regex("""\s{2,}"""), " ").trim()
     }
 }
+
+/** Words for the rider from [atSec] seconds into the step, until [endSec] if the coach gave a length. */
+data class Cue(val atSec: Int, val text: String, val endSec: Int? = null)
 
 /**
  * A workout loaded from intervals.icu, run by this app (not by Karoo's workout player).
