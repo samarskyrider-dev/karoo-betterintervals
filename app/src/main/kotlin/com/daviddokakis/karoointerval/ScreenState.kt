@@ -133,6 +133,8 @@ data class ScreenState(
     val erg: ErgStatus? = null,
     /** The watts the trainer holds now, while [erg] is [ErgStatus.HOLDING]. */
     val ergWatts: Int? = null,
+    /** The trainer's mode on a tagged or freeride step ("ROAD", "ROAD 4%", "RES 30%"), while [erg] is [ErgStatus.FREE]. */
+    val ergMode: String? = null,
     /** ERG turned off from the screen (tap the pill) for this ride: ride free, with the gauge. */
     val ergOffThisRide: Boolean = false,
     /** The Karoo's ride profile is marked indoor: the Karoo's start / pause button runs the workout. */
@@ -190,6 +192,8 @@ data class ScreenState(
 
     /** The current step runs on heart rate: heart rate is the big number, power goes where heart rate was. */
     val hrStep: Boolean get() = currentStep?.hr == true
+    /** A freeride step: no target, the trainer rides a flat road (indoors). */
+    val freeStep: Boolean get() = currentStep?.free == true
 
     /** A Karoo bar covers the field's top (its PAUSE strip, or "Searching GPS…"), gear included. */
     val karooBarOnTop: Boolean get() = paused || gpsSearching
@@ -224,8 +228,8 @@ data class ScreenState(
         return pct(band.first) to pct(band.last)
     }
 
-    val target: Int? get() = currentStep?.targetAt(elapsedInStepSec)
-    val targetRange: IntRange? get() = currentStep?.rangeAt(elapsedInStepSec)
+    val target: Int? get() = currentStep?.takeUnless { it.free }?.targetAt(elapsedInStepSec)
+    val targetRange: IntRange? get() = currentStep?.takeUnless { it.free }?.rangeAt(elapsedInStepSec)
 }
 
 /** Tap the watts to cycle: plain → coloured number → coloured background → both → plain. */
@@ -371,7 +375,7 @@ enum class ErgStatus {
     HOLDING,
     /** ● ERG READY, green: before START, the trainer is connected and ERG takes over at START. */
     READY,
-    /** ERG, grey: connected, not holding a target (a heart-rate step). */
+    /** ERG, grey: connected, not holding a target (a heart-rate or freeride step). */
     FREE,
     /** ERG …, grey: looking for or connecting to the trainer. */
     CONNECTING,
